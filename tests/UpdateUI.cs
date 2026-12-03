@@ -104,6 +104,17 @@ public partial class Shell {
         await WaitFor(() => UpdateFlyout.IsOpen && FlyoutIgnore.Visibility == Visibility.Collapsed, "deferred ready prompt opens at the compact toolbar");
         UpdateFlyout.Hide();
         await WaitFor(() => !UpdateFlyout.IsOpen, "dismissed installation without launching the updater");
+        await WaitFor(() => !UnsavedUpdateContent, "fixture page is ready to restart");
+        string cache = Path.Combine(dataFolder, "updates"), backup = cache + "-smoke";
+        Directory.Move(cache, backup);
+        try {
+            File.WriteAllText(cache, "blocked cache");
+            string before = Updates.Status;
+            await InstallUpdate();
+            if (Updates.Status == before || closing || !AppWindow.IsVisible || Updates.Busy || !Updates.Ready || !FlyoutPrimary.IsEnabled)
+                throw new Exception("failed installer launch closed the client or disabled retry");
+            Log("PASS failed installer launch keeps the window open and allows retry");
+        } finally { File.Delete(cache); Directory.Move(backup, cache); }
         HideWindow(); PromptUpdateReady();
         await Task.Delay(250);
         if (UpdateFlyout.IsOpen || !InTray || AppWindow.IsVisible) throw new Exception("update prompt foregrounded a hidden window");

@@ -1,6 +1,8 @@
 # 绮梦社 Windows 客户端 · WinUI 3
 
-首次使用推荐下载 [Windows 安装程序](https://github.com/yofengi/suki-desktop/releases/latest/download/suki-desktop-setup-x64.exe)。安装仅针对当前用户，完成后可从开始菜单启动「绮梦社」，也可选择创建桌面快捷方式。
+首次使用推荐下载 [Windows 安装程序](https://github.com/yofengi/suki-desktop/releases/latest/download/suki-desktop-setup-x64.exe)。安装器默认将程序放在 `C:\Program Files\SukiDesktop`（系统盘为 C 时），供这台电脑上的所有用户从开始菜单启动。安装、覆盖升级和卸载需要管理员授权。平时打开客户端、聊天、检查和下载更新均以普通用户身份运行。
+
+每个 Windows 用户的工作区、登录状态和网页缓存仍保存在各自的用户目录。旧版应用内更新会沿用原安装位置。如果希望把 v1.2.0 用户安装版改装到 Program Files，请先退出并卸载旧版，再运行新版安装程序；同一 Windows 账户重新打开后会沿用原有数据。便携版无需迁移。
 
 如果你喜欢便携版，下载 [Windows x64 便携包](https://github.com/yofengi/suki-desktop/releases/latest/download/suki-desktop-win-x64.zip)，将整个包解压到自己可写的目录，打开「绮梦社」文件夹里的 `suki-desktop.exe`。请保留同级的 `app/`，主程序集 `suki-desktop.dll` 和运行库都在其中。
 

@@ -43,7 +43,7 @@ public partial class App {
         confirmingInstall = true;
         try {
             if (windows.Any(w => w.UnsavedUpdateContent) && !await origin.ConfirmUpdateRestart()) return;
-            if (!Updates.LaunchInstaller()) return;
+            if (!await Updates.LaunchInstallerAsync()) return;
             foreach (var w in windows.OrderBy(w => w.IsPrimaryUpdateWindow).ToArray()) w.CloseForExit();
         } finally { confirmingInstall = false; }
     }
