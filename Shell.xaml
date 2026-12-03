@@ -1,0 +1,160 @@
+<Window x:Class="Hearthroom.Shell" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:Hearthroom" Title="绮梦社">
+ <Grid x:Name="Layout" Loaded="Started" PreviewKeyDown="CancelDragOnEscape" PointerMoved="MoveTab" PointerReleased="ReleaseTab" PointerCaptureLost="LostTabPointer" PointerCanceled="LostTabPointer" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+  <Grid.Resources>
+   <SolidColorBrush x:Key="AccentPaint" Color="Transparent"/>
+   <SolidColorBrush x:Key="SelectionPaint" Color="Transparent"/>
+   <SolidColorBrush x:Key="InactiveTabPaint" Color="Transparent"/>
+   <Style x:Key="Quiet" TargetType="Button"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="6"/><Setter Property="MinWidth" Value="30"/><Setter Property="MinHeight" Value="30"/></Style>
+   <Style x:Key="SpeakerButton" TargetType="Button" BasedOn="{StaticResource Quiet}"><Setter Property="MinWidth" Value="24"/><Setter Property="MinHeight" Value="22"/><Setter Property="Padding" Value="3"/><Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+   <DataTemplate x:Key="PageRow" x:DataType="local:BrowserTab">
+      <Grid Margin="{x:Bind Indent, Mode=OneWay}" Padding="4,3" Background="Transparent" PointerPressed="TabPressed" ToolTipService.ToolTip="{x:Bind Label, Mode=OneWay}">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Grid Width="26" Height="26" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+        <TextBlock Text="{x:Bind Initial,Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <Image Source="{x:Bind Icon, Mode=OneWay}" Stretch="UniformToFill"/>
+        <Ellipse Width="9" Height="9" Fill="{StaticResource AccentPaint}" Visibility="{x:Bind Dot, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+        <ProgressRing IsActive="{x:Bind Busy, Mode=OneWay}" Width="14" Height="14" Foreground="{StaticResource AccentPaint}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+       </Grid>
+       <TextBlock Grid.Column="2" Margin="4,0" Text="{x:Bind Label,Mode=OneWay}" Visibility="{x:Bind Detail,Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+       <Button Grid.Column="3" Visibility="{x:Bind Detail,Mode=OneWay}" Click="ClickCloseTab" Style="{StaticResource Quiet}" Padding="2" MinWidth="22" MinHeight="24" ToolTipService.ToolTip="关闭标签" AutomationProperties.Name="关闭标签"><FontIcon Glyph="&#xE711;" FontSize="10"/></Button>
+       <Grid Grid.ColumnSpan="3" Grid.RowSpan="2" Background="Transparent" ManipulationMode="None" PointerPressed="PressTab"/>
+       <Button x:Name="TabSpeaker" Grid.Column="{x:Bind SpeakerColumn, Mode=OneWay}" Grid.Row="{x:Bind SpeakerRow, Mode=OneWay}" Visibility="{x:Bind SpeakerVisibility, Mode=OneWay}" Style="{StaticResource SpeakerButton}" Click="ClickSpeaker" AutomationProperties.Name="{x:Bind MuteAction, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind MuteAction, Mode=OneWay}"><FontIcon Glyph="{x:Bind SpeakerGlyph, Mode=OneWay}" FontSize="14"/></Button>
+      </Grid>
+     </DataTemplate>
+   <DataTemplate x:Key="FolderRow" x:DataType="local:TabFolder">
+    <Grid MinHeight="38" ToolTipService.ToolTip="{x:Bind Label, Mode=OneWay}">
+     <Grid Margin="{x:Bind Indent, Mode=OneWay}" Padding="4,3" ColumnSpacing="5">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" Foreground="{StaticResource AccentPaint}" FontSize="18"/>
+      <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind Label, Mode=OneWay}" Visibility="{x:Bind Detail, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+     </Grid>
+     <Grid Background="Transparent" ManipulationMode="None" PointerPressed="PressTab"/>
+     <TextBox x:Name="FolderName" Margin="{x:Bind Indent, Mode=OneWay}" Visibility="Collapsed" MinWidth="0" Padding="4,1" KeyDown="RenameKey" LostFocus="RenameLostFocus"/>
+    </Grid>
+   </DataTemplate>
+   <local:TabRowSelector x:Key="RowSelector" Tab="{StaticResource PageRow}" Folder="{StaticResource FolderRow}"/>
+  </Grid.Resources>
+  <Grid x:Name="WindowChrome">
+  <Grid.ColumnDefinitions><ColumnDefinition x:Name="SideWidth" Width="220"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Grid x:Name="Rail">
+   <Border x:Name="RailGlass" IsHitTestVisible="False" BorderThickness="0,0,1,0">
+    <Border.Background><AcrylicBrush x:Name="Frost" TintOpacity="0.9" TintLuminosityOpacity="0.9"/></Border.Background>
+   </Border>
+   <Rectangle x:Name="Glow1" IsHitTestVisible="False"/><Rectangle x:Name="Glow2" IsHitTestVisible="False"/><Rectangle x:Name="Glow3" IsHitTestVisible="False"/>
+   <Grid x:Name="RailNavigation" Padding="0,0,0,8" RowSpacing="4">
+    <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid Margin="6,0" Loaded="BindUpdateFlyout">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Button x:Name="BrandButton" AutomationProperties.Name="折叠或展开标签栏" ToolTipService.ToolTip="折叠或展开标签栏" Style="{StaticResource Quiet}" Click="ToggleSidebar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+      <StackPanel Orientation="Horizontal" Spacing="9"><Image Source="ms-appx:///Assets/suki.png" Width="25" Height="25"/><TextBlock x:Name="Brand" Text="绮梦社" FontWeight="SemiBold" FontSize="17" VerticalAlignment="Center"/></StackPanel>
+     </Button>
+     <Button x:Name="RailUpdate" Grid.Column="1" Style="{StaticResource Quiet}" Width="34" Height="34" Padding="3" Visibility="Collapsed" VerticalAlignment="Center" Click="OpenUpdateFlyout" AutomationProperties.Name="软件更新" ToolTipService.ToolTip="软件更新">
+      <Grid Width="26" Height="26"><FontIcon Glyph="&#xE896;" FontSize="15" Foreground="{StaticResource AccentPaint}"/><ProgressBar x:Name="RailUpdateProgress" VerticalAlignment="Bottom" Foreground="{StaticResource AccentPaint}" Visibility="Collapsed"/></Grid>
+      <FlyoutBase.AttachedFlyout>
+       <Flyout x:Name="UpdateFlyout" ShouldConstrainToRootBounds="False" Placement="BottomEdgeAlignedLeft">
+        <ScrollViewer x:Name="FlyoutScroller" MaxHeight="420" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+         <StackPanel x:Name="FlyoutBody" Width="280" Spacing="10">
+          <TextBlock x:Name="FlyoutHeading" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="FlyoutStatus" FontSize="13" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+          <ScrollViewer MaxHeight="180" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="发行说明"><TextBlock x:Name="FlyoutNotes" FontSize="13" TextWrapping="Wrap" IsTextSelectionEnabled="True"/></ScrollViewer>
+          <ProgressBar x:Name="FlyoutProgress" Foreground="{StaticResource AccentPaint}" AutomationProperties.Name="下载进度" Visibility="Collapsed"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+           <Button x:Name="FlyoutPrimary" Click="ActOnUpdate" Background="{StaticResource SelectionPaint}"/>
+           <Button x:Name="FlyoutIgnore" Click="IgnoreUpdate" Content="忽略这次更新"/>
+          </StackPanel>
+         </StackPanel>
+        </ScrollViewer>
+       </Flyout>
+      </FlyoutBase.AttachedFlyout>
+     </Button>
+    </Grid>
+    <Grid x:Name="HomeRow" Grid.Row="1" Margin="6,0" ContextRequested="TabContextRequested">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Button x:Name="HomeButton" Grid.ColumnSpan="3" Grid.RowSpan="2" Click="ClickHome" AutomationProperties.Name="首页" ToolTipService.ToolTip="首页" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" BorderThickness="0"/>
+     <FontIcon Glyph="&#xE80F;" FontSize="16" IsHitTestVisible="False"/>
+     <TextBlock x:Name="HomeLabel" Grid.Column="2" Text="首页" Margin="2,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+     <Button x:Name="HomeSpeaker" Grid.Column="{Binding SpeakerColumn}" Grid.Row="{Binding SpeakerRow}" Visibility="{Binding SpeakerVisibility, FallbackValue=Collapsed}" Style="{StaticResource SpeakerButton}" Click="ClickSpeaker" AutomationProperties.Name="{Binding MuteAction}" ToolTipService.ToolTip="{Binding MuteAction}"><FontIcon Glyph="{Binding SpeakerGlyph}" FontSize="14"/></Button>
+    </Grid>
+    <ListView x:Name="TabList" Grid.Row="2" Loaded="PrepareTabList" ContextRequested="TabContextRequested" SelectionChanged="SelectedChanged" SelectionMode="Extended" IsMultiSelectCheckBoxEnabled="False" ItemTemplateSelector="{StaticResource RowSelector}" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="6,0,6,0" SingleSelectionFollowsFocus="False">
+     <ListView.Resources><Thickness x:Key="ScrollViewerScrollBarMargin">0</Thickness></ListView.Resources>
+     <ListView.ItemContainerStyle><Style TargetType="ListViewItem"><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,2"/><Setter Property="MinHeight" Value="38"/><Setter Property="MinWidth" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListView.ItemContainerStyle>
+    </ListView>
+    <Border x:Name="DropLine" Grid.Row="2" Height="2" Background="{StaticResource AccentPaint}" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False"/>
+    <Grid Grid.Row="3" Margin="6,0">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Button x:Name="SettingsButton" Style="{StaticResource Quiet}" Width="34" Height="34" HorizontalAlignment="Center" Click="OpenSettings" ToolTipService.ToolTip="常规设置" AutomationProperties.Name="常规设置"><FontIcon Glyph="&#xE713;" FontSize="17"/></Button>
+     <ScrollViewer x:Name="WorkspaceScroll" Grid.Column="1" Height="34" VerticalAlignment="Center" HorizontalContentAlignment="Center" ZoomMode="Disabled" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="WorkspaceIcons" Orientation="Horizontal" Spacing="2"/>
+     </ScrollViewer>
+     <Button x:Name="CompactWorkspace" Grid.Column="1" Grid.Row="1" Visibility="Collapsed" Width="34" Height="34" Padding="0" HorizontalAlignment="Center" Style="{StaticResource Quiet}" PointerEntered="HoverWorkspace" Click="ClickWorkspaceSwitcher">
+      <FlyoutBase.AttachedFlyout>
+       <Flyout x:Name="WorkspaceSwitcher" Placement="RightEdgeAlignedBottom" ShouldConstrainToRootBounds="False">
+        <ScrollViewer x:Name="WorkspaceChoiceScroll" MaxHeight="152" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" ZoomMode="Disabled">
+         <VariableSizedWrapGrid x:Name="WorkspaceChoices" Orientation="Horizontal" MaximumRowsOrColumns="5" ItemWidth="36" ItemHeight="36"/>
+        </ScrollViewer>
+       </Flyout>
+      </FlyoutBase.AttachedFlyout>
+     </Button>
+     <Button x:Name="WorkspaceAdd" Grid.Column="2" Style="{StaticResource Quiet}" Width="34" Height="34" HorizontalAlignment="Center" ToolTipService.ToolTip="新建" AutomationProperties.Name="新建">
+      <FontIcon x:Name="WorkspacePlus" Glyph="&#xE710;" Width="18" Height="18" FontSize="16"><FontIcon.RotationTransition><ScalarTransition Duration="0:0:0.16"/></FontIcon.RotationTransition></FontIcon>
+     </Button>
+    </Grid>
+   </Grid>
+   <Grid x:Name="WorkspaceEditor" Visibility="Collapsed" KeyDown="WorkspaceEditorKey">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" VerticalAlignment="Center">
+     <StackPanel Margin="16,12" Spacing="12">
+      <TextBlock x:Name="WorkspaceHeading" Text="创建工作区" FontSize="22" FontWeight="SemiBold"/>
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <Button x:Name="WorkspaceIconButton" Width="38" Height="36" Padding="4" ToolTipService.ToolTip="选择工作区图标" AutomationProperties.Name="选择工作区图标">
+        <Button.Flyout>
+         <Flyout x:Name="WorkspaceIconPicker" Placement="RightEdgeAlignedTop" ShouldConstrainToRootBounds="False" Opening="WorkspaceIconOpening">
+          <StackPanel x:Name="WorkspaceIconPanel" Width="230" Spacing="8">
+           <Grid ColumnSpacing="4">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <RadioButton x:Name="TabsForEmoji" GroupName="WorkspaceIconKind" Content="表情符号" MinWidth="0" Checked="WorkspaceIconKindChanged"/>
+            <RadioButton x:Name="TabsForGlyphs" Grid.Column="1" GroupName="WorkspaceIconKind" Content="图标集" MinWidth="0" Checked="WorkspaceIconKindChanged"/>
+           </Grid>
+           <TextBox x:Name="WorkspaceIconSearch" PlaceholderText="搜索图标" AutomationProperties.Name="搜索图标"/>
+           <ScrollViewer Height="146" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <Grid><Grid x:Name="WorkspaceIconGrid" HorizontalAlignment="Left"/><TextBlock x:Name="WorkspaceIconEmpty" Text="没有匹配的图标" Opacity=".7" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/></Grid>
+           </ScrollViewer>
+           <Button x:Name="ClearWorkspaceIcon" Style="{StaticResource Quiet}" Click="ClearChosenIcon" HorizontalAlignment="Right" Content="清除图标"/>
+          </StackPanel>
+         </Flyout>
+        </Button.Flyout>
+       </Button>
+       <TextBox x:Name="WorkspaceName" Grid.Column="1" PlaceholderText="工作区名称" AutomationProperties.Name="工作区名称" MinWidth="0" TextChanged="WorkspaceNameChanged" KeyDown="WorkspaceNameKey"/>
+      </Grid>
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <Button x:Name="CancelWorkspace" Content="取消" HorizontalAlignment="Stretch" Click="CancelWorkspaceEditor"/>
+       <Button x:Name="SaveWorkspace" Grid.Column="1" Content="创建" HorizontalAlignment="Stretch" IsEnabled="False" Click="AcceptWorkspaceEditor"/>
+      </Grid>
+     </StackPanel>
+    </ScrollViewer>
+   </Grid>
+  </Grid>
+  <Thumb x:Name="Splitter" Grid.Column="1" Width="3" Background="Transparent" Opacity="0.01" DragDelta="ResizeRail" DragCompleted="SaveWidth"/>
+  <Grid Grid.Column="2">
+   <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+   <Grid x:Name="TopBar" ColumnSpacing="4" Padding="6,0,0,0">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition x:Name="CaptionInset" Width="140"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+     <Button x:Name="Back" Click="GoBack" Style="{StaticResource Quiet}" ToolTipService.ToolTip="后退" AutomationProperties.Name="后退"><FontIcon Glyph="&#xE72B;" FontSize="14"/></Button>
+     <Button x:Name="Forward" Click="GoForward" Style="{StaticResource Quiet}" ToolTipService.ToolTip="前进" AutomationProperties.Name="前进"><FontIcon Glyph="&#xE72A;" FontSize="14"/></Button>
+     <Button Click="Reload" Style="{StaticResource Quiet}" ToolTipService.ToolTip="刷新" AutomationProperties.Name="刷新"><FontIcon Glyph="&#xE72C;" FontSize="14"/></Button>
+     <Button x:Name="CompactUpdate" Click="OpenUpdateFlyout" Style="{StaticResource Quiet}" Width="34" Height="34" Padding="3" Visibility="Collapsed" ToolTipService.ToolTip="软件更新" AutomationProperties.Name="软件更新"><Grid Width="26" Height="26"><FontIcon Glyph="&#xE896;" FontSize="15" Foreground="{StaticResource AccentPaint}"/><ProgressBar x:Name="CompactUpdateProgress" VerticalAlignment="Bottom" Foreground="{StaticResource AccentPaint}" Visibility="Collapsed"/></Grid></Button>
+    </StackPanel>
+    <Grid x:Name="DragRegion" Grid.Column="1" Background="Transparent"><TextBlock x:Name="SiteLabel" Margin="8,0" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></Grid>
+   </Grid>
+   <InfoBar Grid.Row="1" x:Name="Notice" IsClosable="False"><InfoBar.ActionButton><Button x:Name="NoticeAction" Click="ClickNotice"/></InfoBar.ActionButton></InfoBar>
+   <Grid Grid.Row="2" x:Name="Pages" IsTabStop="True" GotFocus="FocusBrowser"/>
+  </Grid>
+  </Grid>
+ </Grid>
+</Window>

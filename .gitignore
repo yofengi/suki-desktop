@@ -1,0 +1,7 @@
+/.build/
+/bin/
+/obj/
+/release/
+/.vs/
+*.user
+*.suo
