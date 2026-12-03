@@ -22,7 +22,7 @@ internal sealed partial class Preferences {
 
 internal sealed class DesktopUpdates : IDisposable {
     internal const string Repository = "yofengi/suki-desktop";
-    internal const string AssetName = "Hearthroom-win-x64.zip";
+    internal const string AssetName = "suki-desktop-win-x64.zip";
     internal static string CurrentVersion => typeof(DesktopUpdates).Assembly.GetName().Version.ToString(3);
     sealed record Release(string Tag, string Notes, long Size, string Hash) {
         internal string Number => Tag.TrimStart('v');
@@ -203,12 +203,14 @@ internal sealed class DesktopUpdates : IDisposable {
         if (!Ready || Busy) return false;
         try {
             CheckCache();
-            var root = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+            var app = new DirectoryInfo(AppContext.BaseDirectory);
+            if (!app.Name.Equals("app", StringComparison.OrdinalIgnoreCase) || app.Parent == null)
+                throw new InvalidDataException("无法识别客户端安装目录。");
             string worker = Path.Combine(cache, "worker.exe");
             File.Delete(worker);
-            File.Copy(Path.Combine(root, "Hearthroom.Updater.exe"), worker);
+            File.Copy(Path.Combine(app.FullName, "suki-desktop.Updater.exe"), worker);
             var start = new ProcessStartInfo(worker) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = cache };
-            foreach (string arg in new[]{root, Environment.ProcessId.ToString(), VersionLabel, candidate.Hash}) start.ArgumentList.Add(arg);
+            foreach (string arg in new[]{app.Parent.FullName, Environment.ProcessId.ToString(), VersionLabel, candidate.Hash}) start.ArgumentList.Add(arg);
             using var workerProcess = Process.Start(start);
             if (workerProcess == null) throw new IOException("Windows 未能启动更新程序。");
             Installing = true; status = "正在安装，完成后会重新打开绮梦社。"; Emit(); return true;

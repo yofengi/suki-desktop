@@ -1,6 +1,10 @@
 # 绮梦社 Windows 客户端 · WinUI 3
 
-首次安装时，从 [GitHub Releases](https://github.com/yofengi/suki-desktop/releases/latest) 下载 `Hearthroom-win-x64.zip`，将整个压缩包解压到自己可写的目录，打开「绮梦社」文件夹里的 `Hearthroom.exe`。适用于装有 Microsoft Edge WebView2 Evergreen Runtime 的 64 位 Windows 10（版本 2004 起）或 Windows 11。包内已包含 .NET 和 Windows App SDK。
+首次使用推荐下载 [Windows 安装程序](https://github.com/yofengi/suki-desktop/releases/latest/download/suki-desktop-setup-x64.exe)。安装仅针对当前用户，完成后可从开始菜单启动「绮梦社」，也可选择创建桌面快捷方式。
+
+如果你喜欢便携版，下载 [Windows x64 便携包](https://github.com/yofengi/suki-desktop/releases/latest/download/suki-desktop-win-x64.zip)，将整个包解压到自己可写的目录，打开「绮梦社」文件夹里的 `suki-desktop.exe`。请保留同级的 `app/`，主程序集 `suki-desktop.dll` 和运行库都在其中。
+
+两种版本均适用于装有 Microsoft Edge WebView2 Evergreen Runtime 的 64 位 Windows 10（版本 2004 起）或 Windows 11。包内包含 .NET 和 Windows App SDK。v1.1.0 用户可直接从「软件更新」升级，安装、迁移和卸载均保留本机工作区和登录配置。
 
 外观在网页的外观设置中调整。左侧标签栏用当前网页的底色为原生亚克力材质着色，上面叠加网页的三层渐变。选中态跟随强调色，工具栏和窗口按钮跟随深浅模式。客户端只附带应用图标。多张卡片使用不同配色时，切换标签即切换外壳配色。
 
@@ -44,9 +48,11 @@ Ctrl 点击可增减单个标签，Shift 点击可选中一段连续标签。右
 
 ## 开发
 
-在 64 位 Windows 上安装 PowerShell 7、.NET 10 SDK 和 Windows SDK 10.0.26100，进入本项目目录后运行 `pwsh -File ./build.ps1`。首次构建需联网还原 NuGet 包。更新程序使用系统 .NET Framework 4.x 的 C# 编译器构建。发行目录为 `release/绮梦社`。
+WinUI 项目位于 `src/SukiDesktop/`。窗口、浏览器、标签页和更新逻辑按功能分目录，安装和升级工具位于 `installer/`，测试位于 `tests/`。
 
-项目自带沙盒消息脚本、线路清单和品牌图标。线路清单和图标取自 [Hearthroom](https://github.com/hearthroom/hearthroom/tree/9438f356d7d71c17844dc1cf00d7c130beb50e0c)。素材原有许可见 [Hearthroom-assets-LICENSE.txt](Hearthroom-assets-LICENSE.txt)。便携包的 `licenses` 目录保留素材许可和随包分发的依赖许可。
+在 64 位 Windows 上安装 PowerShell 7、.NET 10 SDK 和 Windows SDK 10.0.26100 后运行 `pwsh -File ./build.ps1`。首次构建需联网还原 NuGet 包。启动和更新程序使用系统 .NET Framework 4.x 的 C# 编译器构建。发行目录为 `release/v<版本号>/绮梦社/`。
+
+项目自带沙盒消息脚本、线路清单和应用图标。线路清单取自 [Hearthroom](https://github.com/hearthroom/hearthroom/tree/9438f356d7d71c17844dc1cf00d7c130beb50e0c)。上游素材的原有许可见 [Hearthroom-assets-LICENSE.txt](licenses/Hearthroom-assets-LICENSE.txt)。便携包的 `app/licenses/` 保留素材许可和随包分发的依赖许可。
 
 `./tests/run.ps1` 使用独立的临时用户配置，在线上页面验证主题和游客换线，在可控的对话页验证后台完成提示、会话交接及挂起恢复。
 
@@ -56,7 +62,7 @@ Ctrl 点击可增减单个标签，Shift 点击可选中一段连续标签。右
 
 ## 发布稳定版
 
-1. 在 `Hearthroom.csproj` 中设置 `Version`，例如 `1.1.0`。提交后在同一提交创建对应的 `v1.1.0` 标签。
-2. 在该提交运行 `pwsh -File ./package.ps1`。脚本会构建客户端，按 `update-files.txt` 打包，再逐个比较归档文件与发行文件的 SHA-256。若刚刚构建并测试了同一版本，可以用 `pwsh -File ./package.ps1 -SkipBuild` 打包现有发行目录。
-3. 在仓库的 Releases 中选择该标签，上传 `release/Hearthroom-win-x64.zip` 并发布为最新稳定版。保留这个附件名称，将 ZIP 内唯一的顶层文件夹保留为「绮梦社」。
-4. 发布后在 [最新版本的 API 响应](https://api.github.com/repos/yofengi/suki-desktop/releases/latest) 核对版本、附件大小和摘要。GitHub 为上传的附件提供 [SHA-256 digest](https://docs.github.com/en/rest/releases/assets#get-a-release-asset)，其值应与打包脚本输出一致。
+1. 在 `src/SukiDesktop/suki-desktop.csproj` 中设置版本，并在同一提交创建对应的 `v<版本号>` 标签。
+2. 运行 `pwsh -File ./package.ps1 -WithInstaller`。脚本会构建应用，逐文件核对两个 ZIP，并用 Inno Setup 编译安装程序。首次制作安装程序会下载并校验构建工具。
+3. 将 `release/v<版本号>/` 下的三个附件上传到同一份 GitHub Release。安装程序为 `suki-desktop-setup-x64.exe`，便携包为 `suki-desktop-win-x64.zip`，v1.1.0 更新器仍按固定名称获取 `Hearthroom-win-x64.zip`。
+4. 发布后在 [最新版本 API](https://api.github.com/repos/yofengi/suki-desktop/releases/latest) 核对附件的大小和 SHA-256。

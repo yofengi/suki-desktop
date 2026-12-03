@@ -10,9 +10,10 @@ using System.Text.RegularExpressions;
 
 internal static class Worker
 {
-    const string Manifest = "update-files.txt";
-    const string Exe = "Hearthroom.exe";
-    const string Dll = "Hearthroom.dll";
+    const string Manifest = @"app\update-files.txt";
+    const string Exe = "suki-desktop.exe";
+    const string Dll = @"app\suki-desktop.dll";
+    const string Updater = @"app\suki-desktop.Updater.exe";
     static readonly StringComparer Names = StringComparer.OrdinalIgnoreCase;
     static readonly string Cache = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
 
@@ -54,9 +55,78 @@ internal static class Worker
         Require(File.Exists(path), "缺少更新文件清单，请重新下载完整便携包。");
         var files = new HashSet<string>(Names) { Manifest };
         foreach (string line in File.ReadLines(path, new UTF8Encoding(false, true)))
-            Require(files.Add(Relative(line)), "更新文件清单有重复项：" + line);
-        Require(files.Contains(Exe) && files.Contains(Dll) && files.Contains("Hearthroom.Updater.exe"), "更新文件清单不完整。");
+        {
+            string name = Relative(line);
+            Require(Names.Equals(name, Exe) || name.StartsWith(@"app\", StringComparison.OrdinalIgnoreCase), "更新文件不属于客户端：" + line);
+            Require(!Names.Equals(name, @"app\uninstall") && !name.StartsWith(@"app\uninstall\", StringComparison.OrdinalIgnoreCase), "更新不能修改卸载程序：" + line);
+            Require(files.Add(name), "更新文件清单有重复项：" + line);
+        }
+        Require(files.Contains(Exe) && files.Contains(@"app\" + Exe) && files.Contains(Dll) && files.Contains(Updater), "更新文件清单不完整。");
         return files;
+    }
+
+    static bool Matches(string file, Stream expected)
+    {
+        CheckLinks(file);
+        using (expected)
+        using (var actual = File.OpenRead(file))
+        using (var sha = SHA256.Create())
+            return expected != null && actual.Length == expected.Length && sha.ComputeHash(actual).SequenceEqual(sha.ComputeHash(expected));
+    }
+
+    static void CleanLegacyDirectories(string root)
+    {
+        using (var resource = typeof(Worker).Assembly.GetManifestResourceStream("Hearthroom.LegacyDirs.txt"))
+        using (var reader = new StreamReader(resource))
+        foreach (var name in reader.ReadToEnd().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).OrderByDescending(n => n.Length))
+        {
+            string dir = Path.Combine(root, Relative(name));
+            try
+            {
+                CheckLinks(dir);
+                if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+            }
+            catch (InvalidDataException) { }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    static void FinishLegacy(int pid)
+    {
+        WaitForParent(pid);
+        string root = Path.GetDirectoryName(Cache);
+        Require(Names.Equals(typeof(Worker).Assembly.Location, Path.Combine(root, Updater)), "迁移工具目录无效。");
+        string launcher = Path.Combine(root, "Hearthroom.exe");
+        Require(Matches(launcher, typeof(Worker).Assembly.GetManifestResourceStream("Hearthroom.LegacyLauncher.exe")), "旧启动器已变更。");
+        string oldManifest = Path.Combine(root, "update-files.txt");
+        CheckLinks(oldManifest);
+        var payload = new[] { "Hearthroom.dll", "Hearthroom.Updater.exe" };
+        var files = Inventory(root);
+        if (File.Exists(oldManifest))
+        {
+            files.UnionWith(payload);
+            files.Add("Hearthroom.exe");
+            foreach (string line in File.ReadLines(oldManifest, new UTF8Encoding(false, true)))
+                Require(files.Remove(Relative(line)), "旧版清单已变更。");
+            Require(files.Count == 0, "旧版清单不完整。");
+            var targets = new[] { Dll, Updater };
+            for (int i = 0; i < payload.Length; i++)
+            {
+                string file = Path.Combine(root, payload[i]);
+                CheckLinks(file);
+                if (!File.Exists(file)) continue;
+                string target = Path.Combine(root, targets[i]);
+                CheckLinks(target);
+                Require(Matches(file, File.OpenRead(target)), "旧版兼容文件已变更。");
+            }
+            CleanLegacyDirectories(root);
+            foreach (string name in payload) File.Delete(Path.Combine(root, name));
+            File.Delete(oldManifest);
+        }
+        else
+            Require(payload.All(name => !File.Exists(Path.Combine(root, name))), "旧版清单缺失。");
+        File.Delete(launcher);
     }
 
     static Version FileVersion(string path)
@@ -182,6 +252,11 @@ internal static class Worker
 
     static int Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--finish-legacy")
+        {
+            try { FinishLegacy(Int32.Parse(args[1])); return 0; }
+            catch (Exception) { return 1; }
+        }
         string root = null, transaction = null;
         var undo = new List<Action>();
         bool restart = false, started = false;

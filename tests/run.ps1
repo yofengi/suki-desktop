@@ -32,7 +32,7 @@ foreach ($restart in $phases) {
     }
     $env:HEARTHROOM_SMOKE_RESTART = $restart
     $env:HEARTHROOM_SMOKE_RESULT = Join-Path (Get-Location) ('.build/smoke-' + [guid]::NewGuid().ToString('N') + '.txt')
-    $test = Start-Process -FilePath './.build/测试版/Hearthroom.exe' -PassThru -WindowStyle Hidden
+    $test = Start-Process -FilePath './.build/desktop-smoke/绮梦社/app/suki-desktop.exe' -PassThru -WindowStyle Hidden
     if (!$test.WaitForExit(165000)) { $test.Kill(); throw 'WinUI smoke test timed out' }
     if (!(Test-Path $env:HEARTHROOM_SMOKE_RESULT)) { throw "WinUI exited before loading the window ($($test.ExitCode))" }
     $lines = Get-Content -LiteralPath $env:HEARTHROOM_SMOKE_RESULT
